@@ -1,0 +1,37 @@
+# --- your private domain (the whole point: never publish real CRF/prompts) ---
+domains_local/*
+!domains_local/README.md
+
+# --- data & PHI: never commit ---
+*.pdf
+*.csv
+*.xlsx
+exports/
+output/
+*_DATA_*.json
+results.json
+
+# --- secrets ---
+.env
+*.token
+
+# --- models (may encode private data) ---
+*.gguf
+*.safetensors
+models/
+
+# --- python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- os / editors ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
