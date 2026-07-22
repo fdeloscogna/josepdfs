@@ -3,8 +3,9 @@ domains_local/*
 !domains_local/README.md
 
 # --- data & PHI: never commit ---
+# (the fictional examples/*.pdf sample is re-included below)
 *.pdf
-!examples/*.pdf          # except the fictional bundled sample
+!examples/*.pdf
 *.csv
 *.xlsx
 exports/
