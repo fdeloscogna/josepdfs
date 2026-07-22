@@ -1,9 +1,16 @@
 """Offline tests for the generic engine — no REDCap, no LLM, no network.
 
-Run: `pytest -q`
+Run either way (no third-party packages needed):
+    python tests/test_engine.py
+    pytest -q
 They prove the schema-driven validation and record resolution actually work.
 """
-from josepdfs.domain import DomainConfig
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from josepdfs.domain import DomainConfig  # noqa: E402
 from josepdfs.redcap import LiveRecords, build_row, to_iso
 from josepdfs.testing import MockSchema
 
@@ -95,3 +102,20 @@ def test_resolve_new_visit_gets_next_instance():
 def test_resolve_unknown_patient_is_new_baseline():
     r = _fake_live().resolve("PLANT-999", "2025-01-01")
     assert r["new"] is True and r["event"] == "baseline_arm_1"
+
+
+if __name__ == "__main__":
+    # Run with plain Python (no pytest needed): `python tests/test_engine.py`
+    import sys
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    passed = failed = 0
+    for fn in fns:
+        try:
+            fn()
+            passed += 1
+            print(f"PASS {fn.__name__}")
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            print(f"FAIL {fn.__name__}: {e}")
+    print(f"\n{passed} passed, {failed} failed")
+    sys.exit(1 if failed else 0)

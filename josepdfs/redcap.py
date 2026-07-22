@@ -17,14 +17,15 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-import requests
-
 from .domain import DomainConfig
 
 
 def call(content: str, extra: Optional[Dict] = None):
     """POST to the REDCap API. Reads credentials at call time so a GUI can set
-    them at runtime."""
+    them at runtime. `requests` is imported lazily so the offline engine (row
+    validation, resolution, tests, demo) needs no third-party packages."""
+    import requests  # lazy: only needed when actually talking to REDCap
+
     url = os.environ.get("REDCAP_API_URL", "")
     token = os.environ.get("REDCAP_TOKEN", "")
     if not url or not token:

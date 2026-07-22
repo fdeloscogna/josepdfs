@@ -67,12 +67,15 @@ python cli.py path/to/document.pdf
 Set your endpoints via environment variables (see `.env.example`):
 `REDCAP_API_URL`, `REDCAP_TOKEN`, `LLM_BASE_URL`, `LLM_MODEL`, `JOSEPDFS_DOMAIN`.
 
-## Try it in 30 seconds (offline — no REDCap, no LLM)
+## Try it in 30 seconds (offline — no install, no REDCap, no LLM)
+
+Just clone and run — the offline engine, demo and tests use only the Python
+standard library (no `pip install` needed):
 
 ```bash
-python demo_offline.py     # watch a document's fields get validated into a
-                           # REDCap row; bad values are dropped with reasons
-python -m pytest -q        # the engine's validation + record-resolution tests
+python demo_offline.py         # watch a document's fields get validated into a
+                               # REDCap row; bad values are dropped with reasons
+python tests/test_engine.py    # 8 engine tests (or: pip install pytest && pytest -q)
 ```
 
 `demo_offline.py` uses an in-memory mock data dictionary, so you can see the
