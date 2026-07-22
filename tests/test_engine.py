@@ -1,0 +1,97 @@
+"""Offline tests for the generic engine — no REDCap, no LLM, no network.
+
+Run: `pytest -q`
+They prove the schema-driven validation and record resolution actually work.
+"""
+from josepdfs.domain import DomainConfig
+from josepdfs.redcap import LiveRecords, build_row, to_iso
+from josepdfs.testing import MockSchema
+
+DOMAIN = DomainConfig(
+    id_field="plant_id", fu_date_field="log_date",
+    numeric_ranges={"height_cm": (0, 500)},
+    persistent_fields=["watered"],
+)
+
+
+def _followup_target():
+    return {"record_id": "42", "event": "followup_arm_1", "instance": 5,
+            "patient_id": "PLANT-042"}
+
+
+def test_to_iso_handles_two_and_four_digit_years():
+    assert to_iso("14/05/2024") == "2024-05-14"
+    assert to_iso("14-5-24") == "2024-05-14"
+    assert to_iso("03/06/57") == "1957-06-03"
+
+
+def test_build_row_keeps_valid_fields_and_sets_structure():
+    candidate = {"_patient_id": "PLANT-042", "log_date": "14/05/2024",
+                 "height_cm": "37", "health": "3", "watered": "1"}
+    row, skipped = build_row(candidate, _followup_target(), MockSchema(), DOMAIN)
+    assert row["height_cm"] == "37"
+    assert row["health"] == "3"
+    assert row["watered"] == "1"
+    assert row["log_date"] == "2024-05-14"          # normalized to ISO
+    assert row["record_id"] == "42"
+    assert row["redcap_event_name"] == "followup_arm_1"
+    assert row["redcap_repeat_instance"] == "5"
+    assert "_patient_id" not in row                 # engine metadata, not a field
+
+
+def test_build_row_drops_out_of_range_and_unknown_and_bad_code():
+    candidate = {"height_cm": "9999",   # out of range
+                 "not_a_field": "x",    # unknown field
+                 "health": "9"}         # invalid coded value
+    row, skipped = build_row(candidate, _followup_target(), MockSchema(), DOMAIN)
+    assert "height_cm" not in row
+    assert "not_a_field" not in row
+    assert "health" not in row
+    reasons = {f: why for f, _, why in skipped}
+    assert "out of range" in reasons["height_cm"]
+    assert reasons["not_a_field"] == "not a real field"
+    assert "invalid coded" in reasons["health"]
+
+
+def test_build_row_rejects_baseline_only_field_on_followup():
+    # plant_id lives on the registration form (baseline event only)
+    candidate = {"plant_id": "PLANT-042"}
+    row, skipped = build_row(candidate, _followup_target(), MockSchema(), DOMAIN)
+    assert "plant_id" not in row
+    assert any(f == "plant_id" for f, _, _ in skipped)
+
+
+def test_baseline_writes_identifier():
+    candidate = {"_patient_id": "PLANT-042", "watered": "1"}
+    target = {"record_id": "PLANT-042", "event": "baseline_arm_1",
+              "instance": None, "patient_id": "PLANT-042"}
+    row, _ = build_row(candidate, target, MockSchema(), DOMAIN)
+    assert row["plant_id"] == "PLANT-042"
+    assert row["redcap_event_name"] == "baseline_arm_1"
+
+
+def _fake_live():
+    live = LiveRecords.__new__(LiveRecords)   # bypass the API call in __init__
+    live.d = DOMAIN
+    live.id_to_record = {"PLANT-042": "42"}
+    live.record_events = {"42": {"baseline_arm_1", "followup_arm_1"}}
+    live.record_max_fu = {"42": 3}
+    live.record_fu_dates = {"42": {"2024-05-14": 2}}
+    return live
+
+
+def test_resolve_existing_visit_is_an_update_not_a_duplicate():
+    r = _fake_live().resolve("PLANT-042", "2024-05-14")
+    assert r["update_existing_visit"] is True
+    assert r["instance"] == 2 and r["new"] is False
+
+
+def test_resolve_new_visit_gets_next_instance():
+    r = _fake_live().resolve("PLANT-042", "2025-01-01")
+    assert r["update_existing_visit"] is False
+    assert r["instance"] == 4 and r["new"] is False
+
+
+def test_resolve_unknown_patient_is_new_baseline():
+    r = _fake_live().resolve("PLANT-999", "2025-01-01")
+    assert r["new"] is True and r["event"] == "baseline_arm_1"

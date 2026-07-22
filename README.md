@@ -67,6 +67,19 @@ python cli.py path/to/document.pdf
 Set your endpoints via environment variables (see `.env.example`):
 `REDCAP_API_URL`, `REDCAP_TOKEN`, `LLM_BASE_URL`, `LLM_MODEL`, `JOSEPDFS_DOMAIN`.
 
+## Try it in 30 seconds (offline — no REDCap, no LLM)
+
+```bash
+python demo_offline.py     # watch a document's fields get validated into a
+                           # REDCap row; bad values are dropped with reasons
+python -m pytest -q        # the engine's validation + record-resolution tests
+```
+
+`demo_offline.py` uses an in-memory mock data dictionary, so you can see the
+core behaviour — schema validation, ISO date normalization, event restriction,
+new-vs-follow-up resolution, duplicate-visit detection — without any server or
+model. The full pipeline (real OCR + LLM + your REDCap) needs the setup below.
+
 ## Write your own domain
 
 Copy `domains/example.py` to `domains_local/mine.py`, adapt it, and set

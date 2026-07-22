@@ -5,3 +5,6 @@ pytesseract>=0.3.10
 Pillow>=10.0
 streamlit>=1.36
 pandas>=2.0
+
+# dev / testing (optional): pip install pytest
+# pytest>=8.0
