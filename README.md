@@ -78,7 +78,29 @@ python -m pytest -q        # the engine's validation + record-resolution tests
 `demo_offline.py` uses an in-memory mock data dictionary, so you can see the
 core behaviour — schema validation, ISO date normalization, event restriction,
 new-vs-follow-up resolution, duplicate-visit detection — without any server or
-model. The full pipeline (real OCR + LLM + your REDCap) needs the setup below.
+model.
+
+### Try the real extraction (needs a local LLM, still no REDCap)
+
+Install [Ollama](https://ollama.com), pull a small model, and run the bundled
+fictional sample PDF through the actual OCR + LLM extraction:
+
+```bash
+ollama pull qwen2.5:3b-instruct
+set LLM_MODEL=qwen2.5:3b-instruct        # macOS/Linux: export LLM_MODEL=...
+python extract_demo.py                    # reads examples/sample_plant_note.pdf
+```
+
+Expected output — the note's contents turned into structured fields:
+
+```json
+{ "_patient_id": "PLANT-042", "_visit_date": "14/05/2024",
+  "log_date": "14/05/2024", "height_cm": 37, "health": 3, "watered": 1 }
+```
+
+That's the "PDF → structured data" half working locally. Add your REDCap
+credentials (below) and the same values get validated against your live
+dictionary and imported.
 
 ## Write your own domain
 

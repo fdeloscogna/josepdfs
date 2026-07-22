@@ -4,6 +4,7 @@ domains_local/*
 
 # --- data & PHI: never commit ---
 *.pdf
+!examples/*.pdf          # except the fictional bundled sample
 *.csv
 *.xlsx
 exports/
