@@ -22,7 +22,7 @@ print(f"Extracted {len(text)} characters of text.\n")
 
 domain = load_domain()
 try:
-    fields = domain.extract_fields(text, schema=None)
+    fields = domain.extract_fields(text, schema=None, pdf_path=pdf)
 except Exception as e:  # noqa: BLE001
     print("Could not reach the local LLM.\n"
           f"  ({type(e).__name__}: {e})\n\n"
