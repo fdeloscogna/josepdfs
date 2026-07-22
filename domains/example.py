@@ -37,7 +37,8 @@ class PlantCareDomain(DomainConfig):
             persistent_fields=["watered"],
         )
 
-    def extract_fields(self, text: str, schema: Any = None) -> Dict[str, Any]:
+    def extract_fields(self, text: str, schema: Any = None,
+                       pdf_path: Any = None) -> Dict[str, Any]:
         data = llm.chat([{"role": "system", "content": _SYSTEM},
                          {"role": "user", "content": text[:4000]}])
         out: Dict[str, Any] = {}

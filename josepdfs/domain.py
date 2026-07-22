@@ -49,14 +49,24 @@ class DomainConfig:
     persistent_fields: List[str] = field(default_factory=list)
 
     # --- the domain's brains ------------------------------------------------
-    def extract_fields(self, text: str, schema: Any = None) -> Dict[str, Any]:
-        """Turn raw document text into candidate ``{redcap_field: value}``.
+    def extract_fields(self, text: str, schema: Any = None,
+                       pdf_path: Optional[str] = None) -> Dict[str, Any]:
+        """Turn a document into candidate ``{redcap_field: value}``.
 
         This is where your OCR post-processing, LLM prompts, and deterministic
-        detectors belong. Return REDCap-coded values; the engine validates each
-        against the live data dictionary before writing anything.
+        detectors belong. You get the extracted ``text`` and, when available,
+        the original ``pdf_path`` (some domains need the file itself to read
+        tables or images). Return REDCap-coded values plus optional
+        ``_patient_id`` / ``_visit_date`` metadata; the engine validates each
+        field against the live data dictionary before writing anything.
         """
         raise NotImplementedError
+
+    def postprocess_row(self, row: Dict[str, str], target: Dict[str, Any],
+                        schema: Any) -> Dict[str, str]:
+        """Optional: adjust the validated row before import (e.g. drop an exam
+        whose date is far from the visit date). Default: no change."""
+        return row
 
     def segment_visits(self, text: str, visit_date_iso: str
                        ) -> Optional[List[Dict[str, Any]]]:

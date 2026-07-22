@@ -18,7 +18,7 @@ from .redcap import LiveRecords, Schema, build_row, import_row, to_iso
 def process(pdf_path: str, schema: Schema, live: LiveRecords,
             domain: DomainConfig, commit: bool = False) -> Dict[str, Any]:
     text = ocr.pdf_to_text(pdf_path)
-    candidate = domain.extract_fields(text, schema) or {}
+    candidate = domain.extract_fields(text, schema, pdf_path=pdf_path) or {}
     patient_id = str(candidate.get("_patient_id", "")).strip()
     visit_iso = to_iso(str(candidate.get("_visit_date", "")).strip())
 
@@ -26,6 +26,7 @@ def process(pdf_path: str, schema: Schema, live: LiveRecords,
     target["patient_id"] = patient_id
 
     row, skipped = build_row(candidate, target, schema, domain)
+    row = domain.postprocess_row(row, target, schema)
 
     # Carry forward ongoing state on a NEW follow-up (not a new patient, not an
     # in-place update). The current document wins where it states a value; only
