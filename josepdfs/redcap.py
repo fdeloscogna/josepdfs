@@ -181,6 +181,11 @@ class LiveRecords:
         self.record_events: Dict[str, Set[str]] = {}
         self.record_max_fu: Dict[str, int] = {}
         self.record_fu_dates: Dict[str, Dict[str, int]] = {}
+        # per-prefix highest record number, for group-prefixed auto-numbering
+        # (e.g. "S1" -> 254 so the next new record is S1-255)
+        self.series_max: Dict[str, int] = {}
+        _series = re.compile(r"^(.*)-(\d+)$")
+        _seen: Set[str] = set()
         for r in rows:
             rid = r.get("record_id", "")
             sid = (r.get(domain.id_field) or "").strip()
@@ -188,6 +193,12 @@ class LiveRecords:
             if sid:
                 self.id_to_record[sid] = rid
             self.record_events.setdefault(rid, set()).add(ev)
+            if rid and rid not in _seen:
+                _seen.add(rid)
+                sm = _series.match(rid)
+                if sm:
+                    pfx, num = sm.group(1), int(sm.group(2))
+                    self.series_max[pfx] = max(self.series_max.get(pfx, 0), num)
             if ev == domain.followup_event:
                 inst = r.get("redcap_repeat_instance")
                 if str(inst).strip().isdigit():
@@ -209,8 +220,22 @@ class LiveRecords:
             return {"record_id": record_id, "event": d.followup_event,
                     "instance": self.record_max_fu.get(record_id, 0) + 1,
                     "new": False, "update_existing_visit": False}
-        return {"record_id": patient_id, "event": d.baseline_event,
-                "instance": None, "new": True, "update_existing_visit": False}
+        # new patient: if a record-id prefix is configured (group-prefixed
+        # auto-numbering), compute the next id in that series and set it
+        # explicitly; otherwise fall back to REDCap auto-numbering.
+        new = {"record_id": patient_id, "event": d.baseline_event,
+               "instance": None, "new": True, "autonumber": True,
+               "update_existing_visit": False}
+        if d.record_id_prefix:
+            nxt = self.series_max.get(d.record_id_prefix, 0) + 1
+            self.series_max[d.record_id_prefix] = nxt   # reserve for this batch
+            new.update(record_id=f"{d.record_id_prefix}-{nxt}", autonumber=False)
+        return new
+
+    def next_record_id(self, prefix: str) -> str:
+        nxt = self.series_max.get(prefix, 0) + 1
+        self.series_max[prefix] = nxt
+        return f"{prefix}-{nxt}"
 
     def latest_followup(self, record_id: str) -> Dict[str, Any]:
         if not record_id:

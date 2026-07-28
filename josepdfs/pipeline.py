@@ -62,11 +62,13 @@ def process(pdf_path: str, schema: Schema, live: LiveRecords,
         "instance": target["instance"],
         "new_record": target["new"],
         "update_existing_visit": target.get("update_existing_visit", False),
+        "force_autonumber": target.get("autonumber", target["new"]),
         "fields_written": row,
         "skipped": skipped,
         "carried_forward": carried,
         "review_flags": review_flags,
     }
     if commit:
-        report["import_result"] = import_row(row, force_autonumber=target["new"])
+        report["import_result"] = import_row(
+            row, force_autonumber=target.get("autonumber", target["new"]))
     return report

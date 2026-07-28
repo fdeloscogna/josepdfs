@@ -102,6 +102,35 @@ def test_resolve_new_visit_gets_next_instance():
 def test_resolve_unknown_patient_is_new_baseline():
     r = _fake_live().resolve("PLANT-999", "2025-01-01")
     assert r["new"] is True and r["event"] == "baseline_arm_1"
+    assert r["autonumber"] is True                      # no prefix -> REDCap numbers
+
+
+def test_number_parsing_does_not_bridge_across_separators():
+    from josepdfs.numbers import clean_number, number_before
+    # the classic bug: a preceding number must not glue in -> 1652, never 61652
+    assert number_before("total 106. 1652 WIDGETS counted", r"WIDGETS\b") == 1652
+    assert number_before("1821 WIDGETS", r"WIDGETS\b") == 1821
+    assert clean_number("1.652") == 1652        # grouped-thousands (dot)
+    assert clean_number("1 652") == 1652        # grouped-thousands (space)
+    assert clean_number("1.5") == 1.5           # single dot, <3 digits -> decimal
+    assert clean_number("41") == 41
+    assert number_before("many WIDGETS", r"WIDGETS\b") is None   # no count -> None
+
+
+def test_series_numbering_computes_next_in_prefix():
+    d = DomainConfig(id_field="plant_id", fu_date_field="log_date",
+                     record_id_prefix="SITE")
+    live = LiveRecords.__new__(LiveRecords)
+    live.d = d
+    live.id_to_record = {}
+    live.record_events = {}
+    live.record_max_fu = {}
+    live.record_fu_dates = {}
+    live.series_max = {"SITE": 254}
+    r = live.resolve("brand-new-patient", "2025-01-01")
+    assert r["new"] is True
+    assert r["record_id"] == "SITE-255"     # max+1 in the configured series
+    assert r["autonumber"] is False         # explicit id, not REDCap auto-number
 
 
 if __name__ == "__main__":

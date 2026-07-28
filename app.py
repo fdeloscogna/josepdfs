@@ -96,7 +96,8 @@ for idx, rep in enumerate(st.session_state.get("reports", [])):
                 row[r["field"]] = r["value"].strip()
             with st.spinner("Importing…"):
                 try:
-                    res = import_row(row, force_autonumber=rep["new_record"])
+                    res = import_row(row, force_autonumber=rep.get(
+                        "force_autonumber", rep["new_record"]))
                     st.session_state["imported"][rep["file"]] = res
                     st.rerun()
                 except Exception as e:  # noqa: BLE001

@@ -34,6 +34,11 @@ class DomainConfig:
     followup_event: str = "followup_arm_1"
     id_field: str = "study_id"        # patient identifier field (on baseline)
     fu_date_field: str = "date_fu"    # date field of the repeating follow-up
+    # Optional: if the project auto-numbers records within groups/centres with a
+    # prefix (e.g. "S1" -> S1-1, S1-2, ...), set the prefix here and the engine
+    # will compute the next id in that series (S1-(max+1)) and write it
+    # explicitly. Leave None to let REDCap auto-number (forceAutoNumber).
+    record_id_prefix: Optional[str] = None
 
     # --- validation / mapping hints (all optional) --------------------------
     # rename raw extractor keys to REDCap field names

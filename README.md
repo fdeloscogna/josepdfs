@@ -32,6 +32,18 @@
 
 Everything runs locally. Your documents and API token never leave your machine.
 
+## Measure your accuracy
+
+You can't improve what you don't measure. `benchmark.py` runs the pipeline over
+your PDFs and compares each result, field by field, to the row a human already
+entered in REDCap — reporting per-field **agree / mismatch / extra** so you see
+exactly where extraction is strong and where it needs work (dry-run, nothing is
+imported):
+
+```bash
+python benchmark.py path/to/pdfs/ --limit 20
+```
+
 ## Design: a generic engine + a private domain
 
 The engine (`josepdfs/`) is **completely study-agnostic** — it contains no field
